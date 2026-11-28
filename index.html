@@ -11,14 +11,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <script>
-    // Contador de visitas (GoatCounter, sin cookies): cuenta cada lección (#/…) y no guarda lo que se busca
-    (function () {
-      function ruta() { return location.host + location.pathname + location.hash.replace(/^#\/?buscar\/.*/, '#/buscar'); }
-      window.goatcounter = { path: ruta };
-      window.addEventListener('hashchange', function () {
-        if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: ruta() });
-      });
-    })();
+    // Contador de visitas (GoatCounter, sin cookies): una visita por cada vez que se abre la guía.
+    // Navegar entre lecciones (#/…) no suma, y no se guarda lo que se busca.
+    window.goatcounter = { path: function () { return location.host + location.pathname; } };
   </script>
   <script data-goatcounter="https://juampy7.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
