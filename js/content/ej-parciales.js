@@ -1,4 +1,4 @@
-/* Ejercicios de parcial: los tres enunciados reales, con dos resoluciones cada uno.
+/* Ejercicios de parcial: primeros tres enunciados reales (siguen en ej-parciales-2, -3 y -4), con dos resoluciones cada uno.
    Resolución 1: sin MVC ni base de datos, con arreglos (ArrayList).
    Resolución 2: patrón MVC con persistencia en MariaDB/MySQL usando JDBC. */
 (function () {
@@ -1001,10 +1001,11 @@ public class Main {
   PDP.ejercicios.push({
     id: 'notas', tipo: 'parcial', n: 3,
     title: 'Planilla de notas',
-    sub: 'Carga de notas con recuperatorios, cálculo y grabación del estado final y resumen debajo de la grilla.',
-    conceptos: ['Encapsulamiento', 'Atributo calculado', 'Constantes static final', 'ArrayList', 'JTable', 'MVC', 'GROUP BY'],
+    sub: 'Alta, modificación y baja de alumnos, cálculo y grabación de la condición final y estadísticas debajo de la grilla.',
+    conceptos: ['Encapsulamiento', 'Atributo calculado', 'Constantes static final', 'ArrayList', 'JTable', 'Selección de fila', 'MVC', 'UPDATE', 'GROUP BY'],
     enunciado: html`
-<p>Planilla de notas. Ingresar legajo, nombre, notaP1, notaP2, notaR1, notaR2. El sistema debe calcular y grabar el estado final: <b>Regular</b>, <b>Promo</b>, <b>Libre</b>. El sistema debe mostrar debajo del JTable un resumen que indique el total de alumnos, el total de regulares, el total de promo y el total de libres. Ejemplos:</p>
+<p>Este tema apareció en dos parciales. La resolución cubre las dos versiones.</p>
+<p><b>Versión A.</b> Planilla de notas. Ingresar legajo, nombre, notaP1, notaP2, notaR1, notaR2. El sistema debe calcular y grabar el estado final: <b>Regular</b>, <b>Promo</b>, <b>Libre</b>. El sistema debe mostrar debajo del JTable un resumen que indique el total de alumnos, el total de regulares, el total de promo y el total de libres. Ejemplos:</p>
 <table>
   <thead><tr><th>P1</th><th>P2</th><th>R1</th><th>Resultado</th></tr></thead>
   <tbody>
@@ -1013,7 +1014,13 @@ public class Main {
     <tr><td>7</td><td>2</td><td>7</td><td>PROMO</td></tr>
     <tr><td>5</td><td>2</td><td>7</td><td>REGULAR</td></tr>
   </tbody>
-</table>`,
+</table>
+<p><b>Versión B.</b></p>
+<ul>
+  <li>Ventana que permita cargar legajo, nombre, nota parcial 1, nota parcial 2, recuperatorio 1 y recuperatorio 2. La ventana debe mostrar toda la información en una grilla (JTable) y permitir agregar, modificar y eliminar. La información se debe almacenar en una tabla de MariaDB.</li>
+  <li>Deben meter en el sistema la inteligencia para que muestre, para cada alumno, su condición final (libre, regular, promoción).</li>
+  <li>Y mostrar las estadísticas: cuántos libres, cuántos regulares y cuántos promocionados.</li>
+</ul>`,
     analisis: html`
 <p>El enunciado no da la regla, solo ejemplos. Hay que <strong>deducirla</strong> y escribirla:</p>
 <ol>
@@ -1027,6 +1034,7 @@ public class Main {
   <tbody>
     <tr><td>Calcular el estado</td><td>Método privado <code>calcularEstado()</code> de <code>Alumno</code>.</td></tr>
     <tr><td>Grabar el estado</td><td>Se guarda en el atributo <code>estado</code> al construir el alumno (resolución 1) y en la columna <code>estado</code> de la tabla (resolución 2).</td></tr>
+    <tr><td>Modificar y eliminar (versión B)</td><td>Al elegir una fila, sus datos pasan al formulario. <em>Modificar</em> reemplaza al alumno de ese legajo por uno nuevo (así el estado se <strong>recalcula</strong> con las notas nuevas); <em>Eliminar</em> lo borra, con confirmación.</td></tr>
     <tr><td>Resumen debajo del JTable</td><td><code>Planilla.contar(estado)</code> o, con base de datos, un <code>SELECT estado, COUNT(*) … GROUP BY estado</code>.</td></tr>
   </tbody>
 </table>`,
@@ -1034,14 +1042,14 @@ public class Main {
       label: 'Diagrama de clases de la planilla de notas',
       classes: [
         { id: 'A', name: 'Alumno', x: 10, y: 10, attrs: ['+ NOTA_PROMO: int = 7 {static}', '+ NOTA_REGULAR: int = 4 {static}', '- legajo: int', '- nombre: String', '- p1, p2, r1, r2: int', '- estado: String'], methods: ['+ Alumno(legajo, nombre, p1, p2, r1, r2)', '- calcularEstado(): String', '+ getEstado(): String'] },
-        { id: 'P', name: 'Planilla', x: 420, y: 10, attrs: ['- alumnos: ArrayList<Alumno>'], methods: ['+ agregar(a: Alumno): void', '+ getAlumnos(): ArrayList<Alumno>', '+ contar(estado: String): int'] }
+        { id: 'P', name: 'Planilla', x: 420, y: 10, attrs: ['- alumnos: ArrayList<Alumno>'], methods: ['+ agregar(a: Alumno): void', '+ modificar(a: Alumno): void', '+ eliminar(legajo: int): void', '+ getAlumnos(): ArrayList<Alumno>', '+ contar(estado: String): int'] }
       ],
       rels: [{ from: 'A', to: 'P', type: 'agregacion', m1: '0..*', m2: '1' }]
     },
     mvc: { vista: 'VPlanilla', ctrl: 'ControladorPlanilla', modelo: 'Planilla', dao: 'AlumnoDAO', entidad: 'Alumno' },
     demo: 'notas',
     res1: {
-      intro: html`<p>El estado se calcula <strong>una sola vez</strong>, en el constructor, y queda grabado en el objeto. La planilla rechaza legajos repetidos.</p>`,
+      intro: html`<p>El estado se calcula <strong>una sola vez</strong>, en el constructor, y queda grabado en el objeto. La planilla rechaza legajos repetidos. Para modificar no se cambian las notas de un alumno existente: se crea un <code>Alumno</code> nuevo con los datos corregidos y reemplaza al anterior, así el estado nunca queda desactualizado.</p>`,
       files: [
         ['Alumno.java', J`
 public class Alumno {
@@ -1092,11 +1100,29 @@ import java.util.ArrayList;
 public class Planilla {
     private ArrayList<Alumno> alumnos = new ArrayList<>();
 
-    public void agregar(Alumno a) {
-        for (Alumno x : alumnos) {
-            if (x.getLegajo() == a.getLegajo()) throw new IllegalArgumentException("Ya existe el legajo " + a.getLegajo());
+    private int posicion(int legajo) {
+        for (int i = 0; i < alumnos.size(); i++) {
+            if (alumnos.get(i).getLegajo() == legajo) return i;
         }
+        return -1;
+    }
+
+    public void agregar(Alumno a) {
+        if (posicion(a.getLegajo()) != -1) throw new IllegalArgumentException("Ya existe el legajo " + a.getLegajo());
         alumnos.add(a);
+    }
+
+    // Reemplaza al alumno de ese legajo: el estado se recalcula al crear el Alumno nuevo
+    public void modificar(Alumno a) {
+        int i = posicion(a.getLegajo());
+        if (i == -1) throw new IllegalArgumentException("No existe el legajo " + a.getLegajo());
+        alumnos.set(i, a);
+    }
+
+    public void eliminar(int legajo) {
+        int i = posicion(legajo);
+        if (i == -1) throw new IllegalArgumentException("No existe el legajo " + legajo);
+        alumnos.remove(i);
     }
 
     public ArrayList<Alumno> getAlumnos() { return alumnos; }
@@ -1122,8 +1148,11 @@ public class VentanaPlanilla extends JFrame {
     private JTextField txtP1 = new JTextField(2), txtP2 = new JTextField(2);
     private JTextField txtR1 = new JTextField(2), txtR2 = new JTextField(2);
     private JButton btnAgregar = new JButton("Agregar");
+    private JButton btnModificar = new JButton("Modificar");
+    private JButton btnEliminar = new JButton("Eliminar");
     private DefaultTableModel modelo = new DefaultTableModel(
             new Object[] { "Legajo", "Nombre", "P1", "P2", "R1", "R2", "Estado" }, 0);
+    private JTable tabla = new JTable(modelo);
     private JLabel lblResumen = new JLabel("Total: 0");
 
     public VentanaPlanilla() {
@@ -1135,13 +1164,17 @@ public class VentanaPlanilla extends JFrame {
         form.add(new JLabel("P2")); form.add(txtP2);
         form.add(new JLabel("R1")); form.add(txtR1);
         form.add(new JLabel("R2")); form.add(txtR2);
-        form.add(btnAgregar);
+        form.add(btnAgregar); form.add(btnModificar); form.add(btnEliminar);
         add(form, BorderLayout.NORTH);
-        add(new JScrollPane(new JTable(modelo)), BorderLayout.CENTER);
+        add(new JScrollPane(tabla), BorderLayout.CENTER);
         add(lblResumen, BorderLayout.SOUTH);
 
-        btnAgregar.addActionListener(e -> agregar());
-        setSize(760, 400);
+        btnAgregar.addActionListener(e -> guardar(false));
+        btnModificar.addActionListener(e -> guardar(true));
+        btnEliminar.addActionListener(e -> eliminar());
+        // Al elegir una fila, sus datos pasan al formulario
+        tabla.getSelectionModel().addListSelectionListener(e -> cargarFila());
+        setSize(900, 400);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
     }
@@ -1150,14 +1183,14 @@ public class VentanaPlanilla extends JFrame {
         return t.getText().trim().isEmpty() ? 0 : Integer.parseInt(t.getText().trim());
     }
 
-    private void agregar() {
+    // Agregar y modificar leen el mismo formulario; cambia solo qué se le pide a la planilla
+    private void guardar(boolean modificar) {
         try {
             Alumno a = new Alumno(Integer.parseInt(txtLegajo.getText().trim()), txtNombre.getText(),
                     nota(txtP1), nota(txtP2), nota(txtR1), nota(txtR2));
-            planilla.agregar(a);
-            modelo.addRow(new Object[] { a.getLegajo(), a.getNombre(), a.getP1(), a.getP2(), a.getR1(), a.getR2(), a.getEstado() });
-            actualizarResumen();
-            for (JTextField t : new JTextField[] { txtLegajo, txtNombre, txtP1, txtP2, txtR1, txtR2 }) t.setText("");
+            if (modificar) planilla.modificar(a); else planilla.agregar(a);
+            limpiar();
+            mostrar();
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Legajo y notas tienen que ser números enteros");
         } catch (IllegalArgumentException ex) {
@@ -1165,11 +1198,43 @@ public class VentanaPlanilla extends JFrame {
         }
     }
 
-    private void actualizarResumen() {
+    private void eliminar() {
+        try {
+            int legajo = Integer.parseInt(txtLegajo.getText().trim());
+            int r = JOptionPane.showConfirmDialog(this, "¿Eliminar al legajo " + legajo + "?", "Confirmar", JOptionPane.YES_NO_OPTION);
+            if (r == JOptionPane.YES_OPTION) {
+                planilla.eliminar(legajo);
+                limpiar();
+                mostrar();
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Elegí un alumno de la tabla o escribí el legajo");
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        }
+    }
+
+    private void cargarFila() {
+        int fila = tabla.getSelectedRow();
+        if (fila == -1) return;
+        JTextField[] campos = { txtLegajo, txtNombre, txtP1, txtP2, txtR1, txtR2 };
+        for (int c = 0; c < campos.length; c++) campos[c].setText(modelo.getValueAt(fila, c).toString());
+    }
+
+    private void mostrar() {
+        modelo.setRowCount(0);
+        for (Alumno a : planilla.getAlumnos()) {
+            modelo.addRow(new Object[] { a.getLegajo(), a.getNombre(), a.getP1(), a.getP2(), a.getR1(), a.getR2(), a.getEstado() });
+        }
         lblResumen.setText("Total: " + planilla.getAlumnos().size()
                 + "   Promo: " + planilla.contar("PROMO")
                 + "   Regulares: " + planilla.contar("REGULAR")
                 + "   Libres: " + planilla.contar("LIBRE"));
+    }
+
+    private void limpiar() {
+        for (JTextField t : new JTextField[] { txtLegajo, txtNombre, txtP1, txtP2, txtR1, txtR2 }) t.setText("");
+        tabla.clearSelection();
     }
 }`],
         ['Main.java', J`
@@ -1183,7 +1248,7 @@ public class Main {
       ]
     },
     res2: {
-      intro: html`<p><code>Alumno</code> es la de la resolución 1. El estado se <strong>graba en la base</strong> junto con las notas. El legajo es la clave primaria: si se repite, la base rechaza el <code>INSERT</code> y el controlador muestra el aviso. El resumen lo calcula la base con <code>GROUP BY</code>.</p>`,
+      intro: html`<p><code>Alumno</code> es la de la resolución 1. El estado se <strong>graba en la base</strong> junto con las notas. El legajo es la clave primaria: si se repite, la base rechaza el <code>INSERT</code> y el controlador muestra el aviso. Modificar es un <code>UPDATE</code> que vuelve a grabar notas <em>y</em> estado (recalculado en Java); eliminar, un <code>DELETE</code>. En los dos, <code>executeUpdate()</code> devuelve 0 si el legajo no existía. El resumen lo calcula la base con <code>GROUP BY</code>.</p>`,
       files: [
         ['notas.sql', J`
 CREATE DATABASE notas;
@@ -1230,6 +1295,28 @@ public class AlumnoDAO {
         }
     }
 
+    // Devuelve la cantidad de filas modificadas: 0 si el legajo no existe
+    public int actualizar(Alumno a) throws SQLException {
+        String sql = "UPDATE alumnos SET nombre = ?, p1 = ?, p2 = ?, r1 = ?, r2 = ?, estado = ? WHERE legajo = ?";
+        try (Connection con = Conexion.obtener(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, a.getNombre());
+            ps.setInt(2, a.getP1());
+            ps.setInt(3, a.getP2());
+            ps.setInt(4, a.getR1());
+            ps.setInt(5, a.getR2());
+            ps.setString(6, a.getEstado());          // el estado recalculado con las notas nuevas
+            ps.setInt(7, a.getLegajo());
+            return ps.executeUpdate();
+        }
+    }
+
+    public int borrar(int legajo) throws SQLException {
+        try (Connection con = Conexion.obtener(); PreparedStatement ps = con.prepareStatement("DELETE FROM alumnos WHERE legajo = ?")) {
+            ps.setInt(1, legajo);
+            return ps.executeUpdate();
+        }
+    }
+
     public ArrayList<Alumno> listar() throws SQLException {
         ArrayList<Alumno> lista = new ArrayList<>();
         try (Connection con = Conexion.obtener();
@@ -1268,6 +1355,15 @@ public class Planilla {
     private AlumnoDAO dao = new AlumnoDAO();
 
     public void agregar(Alumno a) throws SQLException { dao.insertar(a); }
+
+    public void modificar(Alumno a) throws SQLException {
+        if (dao.actualizar(a) == 0) throw new IllegalArgumentException("No existe el legajo " + a.getLegajo());
+    }
+
+    public void eliminar(int legajo) throws SQLException {
+        if (dao.borrar(legajo) == 0) throw new IllegalArgumentException("No existe el legajo " + legajo);
+    }
+
     public ArrayList<Alumno> getAlumnos() throws SQLException { return dao.listar(); }
     public int[] getResumen() throws SQLException { return dao.contarPorEstado(); }
 }`],
@@ -1284,8 +1380,11 @@ public class VPlanilla extends JFrame {
     private JTextField txtP1 = new JTextField(2), txtP2 = new JTextField(2);
     private JTextField txtR1 = new JTextField(2), txtR2 = new JTextField(2);
     private JButton btnAgregar = new JButton("Agregar");
+    private JButton btnModificar = new JButton("Modificar");
+    private JButton btnEliminar = new JButton("Eliminar");
     private DefaultTableModel modelo = new DefaultTableModel(
             new Object[] { "Legajo", "Nombre", "P1", "P2", "R1", "R2", "Estado" }, 0);
+    private JTable tabla = new JTable(modelo);
     private JLabel lblResumen = new JLabel("Total: 0");
 
     public VPlanilla() {
@@ -1297,11 +1396,21 @@ public class VPlanilla extends JFrame {
         form.add(new JLabel("P2")); form.add(txtP2);
         form.add(new JLabel("R1")); form.add(txtR1);
         form.add(new JLabel("R2")); form.add(txtR2);
-        form.add(btnAgregar);
+        form.add(btnAgregar); form.add(btnModificar); form.add(btnEliminar);
         add(form, BorderLayout.NORTH);
-        add(new JScrollPane(new JTable(modelo)), BorderLayout.CENTER);
+        add(new JScrollPane(tabla), BorderLayout.CENTER);
         add(lblResumen, BorderLayout.SOUTH);
-        setSize(760, 400);
+        btnAgregar.setActionCommand("AGREGAR");
+        btnModificar.setActionCommand("MODIFICAR");
+        btnEliminar.setActionCommand("ELIMINAR");
+        // Pasar la fila elegida al formulario es trabajo de la vista
+        tabla.getSelectionModel().addListSelectionListener(e -> {
+            int fila = tabla.getSelectedRow();
+            if (fila == -1) return;
+            JTextField[] campos = { txtLegajo, txtNombre, txtP1, txtP2, txtR1, txtR2 };
+            for (int c = 0; c < campos.length; c++) campos[c].setText(modelo.getValueAt(fila, c).toString());
+        });
+        setSize(900, 400);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
     }
@@ -1312,7 +1421,11 @@ public class VPlanilla extends JFrame {
         return new String[] { txtP1.getText().trim(), txtP2.getText().trim(), txtR1.getText().trim(), txtR2.getText().trim() };
     }
 
-    public void setControlador(ActionListener c) { btnAgregar.addActionListener(c); }
+    public void setControlador(ActionListener c) {
+        btnAgregar.addActionListener(c);
+        btnModificar.addActionListener(c);
+        btnEliminar.addActionListener(c);
+    }
 
     public void mostrar(ArrayList<Alumno> lista, int[] resumen) {
         modelo.setRowCount(0);
@@ -1323,8 +1436,13 @@ public class VPlanilla extends JFrame {
                 + "   Regulares: " + resumen[1] + "   Libres: " + resumen[2]);
     }
 
+    public boolean confirmar(String mensaje) {
+        return JOptionPane.showConfirmDialog(this, mensaje, "Confirmar", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
+    }
+
     public void limpiar() {
         for (JTextField t : new JTextField[] { txtLegajo, txtNombre, txtP1, txtP2, txtR1, txtR2 }) t.setText("");
+        tabla.clearSelection();
     }
 
     public void error(String mensaje) { JOptionPane.showMessageDialog(this, mensaje); }
@@ -1349,11 +1467,23 @@ public class ControladorPlanilla implements ActionListener {
     @Override
     public void actionPerformed(ActionEvent e) {
         try {
-            String[] n = vista.getNotas();
-            Alumno a = new Alumno(Integer.parseInt(vista.getLegajo()), vista.getNombre(),
-                    nota(n[0]), nota(n[1]), nota(n[2]), nota(n[3]));
-            modelo.agregar(a);
-            vista.limpiar();
+            switch (e.getActionCommand()) {
+                case "AGREGAR":
+                    modelo.agregar(leer());
+                    vista.limpiar();
+                    break;
+                case "MODIFICAR":
+                    modelo.modificar(leer());          // Alumno nuevo: el estado se recalcula
+                    vista.limpiar();
+                    break;
+                case "ELIMINAR":
+                    int legajo = Integer.parseInt(vista.getLegajo());
+                    if (vista.confirmar("¿Eliminar al legajo " + legajo + "?")) {
+                        modelo.eliminar(legajo);
+                        vista.limpiar();
+                    }
+                    break;
+            }
             refrescar();
         } catch (NumberFormatException ex) {
             vista.error("Legajo y notas tienen que ser números enteros");
@@ -1364,6 +1494,11 @@ public class ControladorPlanilla implements ActionListener {
         } catch (SQLException ex) {
             vista.error("Error de base de datos: " + ex.getMessage());
         }
+    }
+
+    private Alumno leer() {
+        String[] n = vista.getNotas();
+        return new Alumno(Integer.parseInt(vista.getLegajo()), vista.getNombre(), nota(n[0]), nota(n[1]), nota(n[2]), nota(n[3]));
     }
 
     private int nota(String texto) { return texto.isEmpty() ? 0 : Integer.parseInt(texto); }
@@ -1393,7 +1528,7 @@ public class Main {
     tips: html`<ul>
 <li>Antes de programar, <strong>escribí la regla</strong> y probala contra todos los ejemplos del enunciado. Si una regla no cumple algún ejemplo, está mal.</li>
 <li>Los umbrales (7 y 4) van como <strong>constantes</strong> <code>static final</code>: si la cátedra usa otro valor, se cambia en un solo lugar.</li>
-<li>«Grabar» el estado significa guardarlo, no solo mostrarlo: por eso es un atributo y una columna de la tabla.</li>
+<li>«Grabar» el estado significa guardarlo, no solo mostrarlo: por eso es un atributo y una columna de la tabla. Por la misma razón, al <strong>modificar</strong> las notas hay que volver a grabar el estado: si no, la columna queda con el valor viejo.</li>
 <li><code>SQLIntegrityConstraintViolationException</code> es subclase de <code>SQLException</code>: va primero en los <code>catch</code>. (Con el driver de MariaDB, el legajo repetido llega como esa excepción.)</li></ul>`
   });
 })();

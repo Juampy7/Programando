@@ -87,8 +87,8 @@ if (!first.solutions.length || first.solutions[0].N !== '5') fail('between + fac
 // Ejercicios de parcial: estructura, ventana simulada existente y diagramas UML sin cajas superpuestas
 const demos = fs.readFileSync(path.join(__dirname, '..', 'js', 'ejercicios-demos.js'), 'utf8');
 const ejs = PDP.ejercicios || [];
-if (ejs.length !== 9) fail('se esperaban 9 ejercicios y hay ' + ejs.length);
-if (ejs.filter(e => e.tipo === 'parcial').length !== 3) fail('se esperaban 3 enunciados de parcial');
+if (ejs.length !== 18) fail('se esperaban 18 ejercicios y hay ' + ejs.length);
+if (ejs.filter(e => e.tipo === 'parcial').length !== 12) fail('se esperaban 12 enunciados de parcial');
 const umlBoxes = spec => spec.classes.map(k => {
   const clean = s => s.replace(/^~(?=[+\-#])/, '');
   const lines = [k.name].concat(k.stereo ? ['«' + k.stereo + '»'] : [], k.attrs || [], (k.methods || []).map(clean));

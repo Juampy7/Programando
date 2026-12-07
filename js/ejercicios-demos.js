@@ -148,14 +148,42 @@
   }
   D.notas = el => {
     const al = [[1001, 'Ana Pérez', 7, 7, 0, 0], [1002, 'Luis Gómez', 7, 2, 0, 0], [1003, 'Sofía Ruiz', 7, 2, 7, 0], [1004, 'Juan Díaz', 5, 2, 7, 0]].map(x => ({ l: x[0], n: x[1], p1: x[2], p2: x[3], r1: x[4], r2: x[5] }));
-    shell(el, 'Planilla de notas', '<div class="ej-row">' + inp('Legajo', 'n-l', 5) + inp('Nombre', 'n-n', 12) + inp('P1', 'n-p1', 2) + inp('P2', 'n-p2', 2) + inp('R1', 'n-r1', 2) + inp('R2', 'n-r2', 2) + btn('Agregar', 'agregar') + '</div>');
+    shell(el, 'Planilla de notas', '<div class="ej-row">' + inp('Legajo', 'n-l', 5) + inp('Nombre', 'n-n', 12) + inp('P1', 'n-p1', 2) + inp('P2', 'n-p2', 2) + inp('R1', 'n-r1', 2) + inp('R2', 'n-r2', 2) + btn('Agregar', 'agregar') + btn('Modificar', 'modificar') + btn('Eliminar', 'eliminar') + '</div>');
+    let selN = -1;
+    const CAMPOS = ["n-l", "n-n", "n-p1", "n-p2", "n-r1", "n-r2"];
     const draw = () => {
       const rows = al.map(a => { const s = estadoNotas(a.p1, a.p2, a.r1, a.r2); return [a.l, a.n, a.p1, a.p2, a.r1 || '', a.r2 || '', { html: '<b class="st-' + s.e.toLowerCase() + '">' + s.e + '</b>' }, { html: '<small>' + esc(s.det) + '</small>' }]; });
       const c = e => al.filter(a => estadoNotas(a.p1, a.p2, a.r1, a.r2).e === e).length;
-      $(el, '.ej-dyn').innerHTML = table(['Legajo', 'Nombre', 'P1', 'P2', 'R1', 'R2', 'Estado', 'Cómo se calculó (solo en esta simulación)'], rows) +
+      $(el, '.ej-dyn').innerHTML = table(['Legajo', 'Nombre', 'P1', 'P2', 'R1', 'R2', 'Estado', 'Cómo se calculó (solo en esta simulación)'], rows, { pick: true, sel: selN }) +
         '<div class="ej-label"><b>Total: ' + al.length + '</b> · Promo: ' + c('PROMO') + ' · Regulares: ' + c('REGULAR') + ' · Libres: ' + c('LIBRE') + '</div>';
     };
+    const leerN = () => {
+      const l = ent(val(el, 'n-l')), n = val(el, 'n-n');
+      const notas = ['n-p1', 'n-p2', 'n-r1', 'n-r2'].map(c => (val(el, c) === '' ? 0 : ent(val(el, c))));
+      if (isNaN(l) || notas.some(isNaN)) { msg(el, 'Legajo y notas tienen que ser números enteros', 'bad'); return null; }
+      if (!n) { msg(el, 'Falta el nombre', 'bad'); return null; }
+      if (notas.some(x => x < 0 || x > 10)) { msg(el, 'Las notas van de 0 a 10', 'bad'); return null; }
+      return { l, n, p1: notas[0], p2: notas[1], r1: notas[2], r2: notas[3] };
+    };
+    const vaciar = () => { selN = -1; CAMPOS.forEach(c => { $(el, '.' + c).value = ''; }); };
     bind(el, {
+      modificar() {
+        const a = leerN(); if (!a) return;
+        const i = al.findIndex(x => x.l === a.l);
+        if (i < 0) return msg(el, 'No existe el legajo ' + a.l, 'bad');
+        const antes = estadoNotas(al[i].p1, al[i].p2, al[i].r1, al[i].r2).e;
+        al[i] = a; vaciar();
+        msg(el, 'Se modificó el legajo ' + a.l + '. Estado recalculado y grabado: ' + antes + ' → <b>' + estadoNotas(a.p1, a.p2, a.r1, a.r2).e + '</b>'); draw();
+      },
+      eliminar() {
+        const l = ent(val(el, 'n-l'));
+        if (isNaN(l)) return msg(el, 'Elegí un alumno de la tabla o escribí el legajo', 'bad');
+        const i = al.findIndex(x => x.l === l);
+        if (i < 0) return msg(el, 'No existe el legajo ' + l, 'bad');
+        al.splice(i, 1); vaciar();
+        msg(el, 'Se eliminó el legajo ' + l + ' (en la ventana real, después de confirmar).'); draw();
+      },
+      row(i) { selN = i; const a = al[i]; [a.l, a.n, a.p1, a.p2, a.r1 || '', a.r2 || ''].forEach((v, k) => { $(el, '.' + CAMPOS[k]).value = v; }); msg(el, ''); draw(); },
       agregar() {
         const l = ent(val(el, 'n-l')), n = val(el, 'n-n');
         const notas = ['n-p1', 'n-p2', 'n-r1', 'n-r2'].map(c => (val(el, c) === '' ? 0 : ent(val(el, c))));
@@ -379,6 +407,314 @@
       row(i) { sel_ = i; draw(); }
     });
     $(el, '.pd-d').addEventListener('change', () => { if (!$(el, '.pd-f').selectedIndex) draw(); });
+    draw();
+  };
+
+  // ------------------------------------------------------------ utilidades de fecha para las ventanas nuevas
+  const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const masDias = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const fecha = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null; const d = new Date(v + 'T12:00:00'); return isNaN(d) || d.toISOString().slice(0, 10) !== v ? null : v; };
+  const MAL_FECHA = 'La fecha va como aaaa-mm-dd, por ejemplo 2026-05-16';
+  const setv = (el, c, v) => { $(el, '.' + c).value = v; };
+
+  // ------------------------------------------------------------ Rifas
+  D.rifas = el => {
+    const ven = [[7, 'Ana Pérez', '381-555-0101'], [13, 'Luis Gómez', ''], [21, 'Ana Pérez', '381-555-0101'], [42, 'Sofía Ruiz', '381-555-0177'], [77, 'Juan Díaz', '']].map(x => ({ n: x[0], c: x[1], t: x[2] }));
+    let sel_ = -1, gan = null;
+    shell(el, 'Venta de rifas', '<div class="ej-row">' + inp('Número', 'rf-n', 3) + inp('Comprador', 'rf-c', 12) + inp('Teléfono', 'rf-t', 10) + btn('Vender', 'vender') + btn('Modificar', 'modificar') + btn('Eliminar', 'eliminar') + '</div>' +
+      '<div class="ej-row">' + btn('Sortear', 'sortear') + '</div>');
+    const ord = () => ven.sort((a, b) => a.n - b.n);
+    const draw = () => {
+      ord();
+      $(el, '.ej-dyn').innerHTML = table(['Número', 'Comprador', 'Teléfono'], ven.map(v => [v.n, v.c, v.t]), { pick: true, sel: sel_ }) +
+        '<div class="ej-label">' + (gan ? gan.map((v, i) => '<b>' + (i + 1) + 'º</b> N.º ' + v.n + ' (' + esc(v.c) + ')').join(' · ') : 'Todavía no se sorteó') + ' <small>· ' + ven.length + ' de 100 números vendidos</small></div>';
+    };
+    const leer = () => {
+      const n = ent(val(el, 'rf-n')), c = val(el, 'rf-c');
+      if (isNaN(n)) { msg(el, 'El número tiene que ser un entero', 'bad'); return null; }
+      if (n < 1 || n > 100) { msg(el, 'Los números van del 1 al 100', 'bad'); return null; }
+      if (!c) { msg(el, 'Falta el comprador', 'bad'); return null; }
+      return { n, c, t: val(el, 'rf-t') };
+    };
+    const limpiar = () => { ['rf-n', 'rf-c', 'rf-t'].forEach(c => setv(el, c, '')); sel_ = -1; };
+    bind(el, {
+      vender() { const v = leer(); if (!v) return; if (ven.some(x => x.n === v.n)) return msg(el, 'El número ' + v.n + ' ya está vendido', 'bad'); ven.push(v); limpiar(); msg(el, 'Vendido el número ' + v.n + '.'); draw(); },
+      modificar() { const v = leer(); if (!v) return; const i = ven.findIndex(x => x.n === v.n); if (i < 0) return msg(el, 'El número ' + v.n + ' no está vendido', 'bad'); ven[i] = v; limpiar(); msg(el, 'Se modificaron los datos del número ' + v.n + '.'); draw(); },
+      eliminar() { const n = ent(val(el, 'rf-n')); if (isNaN(n)) return msg(el, 'Elegí una fila o escribí el número', 'bad'); const i = ven.findIndex(x => x.n === n); if (i < 0) return msg(el, 'El número ' + n + ' no está vendido', 'bad'); ven.splice(i, 1); limpiar(); msg(el, 'Se liberó el número ' + n + ' (en la ventana real, después de confirmar).'); draw(); },
+      sortear() {
+        if (ven.length < 3) return msg(el, 'Para sortear hacen falta al menos 3 números vendidos', 'bad');
+        const m = ven.slice(); for (let i = m.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
+        gan = m.slice(0, 3); msg(el, 'Se mezcló una copia de la lista (<code>Collections.shuffle</code>) y se tomaron las 3 primeras: no se pueden repetir números.' + (new Set(gan.map(g => g.c)).size < 3 ? ' <b>Ojo:</b> una misma persona ganó dos premios con números distintos.' : '')); draw();
+      },
+      row(i) { sel_ = i; const v = ven[i]; setv(el, 'rf-n', v.n); setv(el, 'rf-c', v.c); setv(el, 'rf-t', v.t); msg(el, ''); draw(); }
+    });
+    draw();
+  };
+
+  // ------------------------------------------------------------ Servicio técnico
+  D.service = el => {
+    const ord = [['Ana', 'Notebook Lenovo', 'no prende', 'Fuente quemada', 45000, 'ACEPTADO', true], ['Luis', 'TV Samsung 50"', 'sin imagen', 'Panel roto', 180000, 'RECHAZADO', false], ['Eva', 'Celular Moto G', 'pantalla rota', 'Cambio de módulo', 60000, 'PRESUPUESTADO', false], ['Juan', 'Impresora HP', 'atasca hojas', '', 0, 'INGRESADO', false]]
+      .map((x, i) => ({ id: i + 1, c: x[0], e: x[1], f: x[2], d: x[3], p: x[4], s: x[5], pg: x[6] }));
+    let shown = [], sel_ = -1;
+    shell(el, 'Servicio técnico',
+      '<fieldset class="ej-fs"><legend>Nuevo equipo</legend><div class="ej-row">' + inp('Cliente', 'sv-c', 8) + inp('Equipo', 'sv-e', 10) + inp('Falla', 'sv-f', 10) + btn('Registrar equipo', 'registrar') + '</div></fieldset>' +
+      '<fieldset class="ej-fs"><legend>Orden elegida en la tabla</legend><div class="ej-row">' + inp('Diagnóstico', 'sv-d', 12) + inp('$', 'sv-p', 7) + btn('Cargar presupuesto', 'presupuesto') + btn('Aceptó', 'acepta') + btn('Rechazó', 'rechaza') + btn('Registrar pago', 'pagar') + '</div></fieldset>' +
+      '<div class="ej-row">' + inp('Buscar', 'sv-b', 8) + sel('', 'sv-x', ['Todas', 'Pendientes de pago', 'Pagadas']) + btn('Listar', 'listar') + '</div>');
+    onChange(el, 'sv-x', 'listar');
+    const imp = o => (o.s === 'ACEPTADO' ? o.p : o.s === 'RECHAZADO' ? 10000 : 0);
+    const draw = () => {
+      const t = val(el, 'sv-b').toLowerCase(), x = $(el, '.sv-x').selectedIndex;
+      shown = ord.filter(o => (o.c.toLowerCase().includes(t) || o.e.toLowerCase().includes(t)) && (x !== 1 || (imp(o) > 0 && !o.pg)) && (x !== 2 || o.pg));
+      if (sel_ >= shown.length) sel_ = -1;
+      const tot = shown.reduce((a, o) => a + imp(o), 0), cob = shown.filter(o => o.pg).reduce((a, o) => a + imp(o), 0);
+      $(el, '.ej-dyn').innerHTML = table(['N.º', 'Cliente', 'Equipo', 'Diagnóstico', 'Presupuesto', 'Estado', 'A cobrar', 'Pagada'], shown.map(o => [o.id, o.c, o.e, o.d, o.p ? money(o.p) : '', { html: '<small>' + o.s + '</small>' }, imp(o) ? money(imp(o)) : '', o.pg ? 'Sí' : 'No']), { pick: true, sel: sel_ }) +
+        '<div class="ej-label"><b>' + shown.length + ' órdenes</b> · A cobrar: ' + money(tot) + ' · Cobrado: ' + money(cob) + ' · Pendiente: ' + money(tot - cob) + '</div>';
+    };
+    const elegida = () => { if (sel_ === -1) { msg(el, 'Elegí una orden de la tabla', 'bad'); return null; } return shown[sel_]; };
+    bind(el, {
+      registrar() { const c = val(el, 'sv-c'), e = val(el, 'sv-e'); if (!c) return msg(el, 'Falta el cliente', 'bad'); if (!e) return msg(el, 'Falta el equipo', 'bad'); const o = { id: ord.length + 1, c, e, f: val(el, 'sv-f'), d: '', p: 0, s: 'INGRESADO', pg: false }; ord.push(o); ['sv-c', 'sv-e', 'sv-f'].forEach(k => setv(el, k, '')); msg(el, 'Se registró la orden N.º ' + o.id); draw(); },
+      presupuesto() { const o = elegida(); if (!o) return; if (o.s !== 'INGRESADO' && o.s !== 'PRESUPUESTADO') return msg(el, 'La orden ' + o.id + ' ya fue ' + o.s.toLowerCase() + ' por el cliente', 'bad'); const d = val(el, 'sv-d'), p = num(val(el, 'sv-p')); if (isNaN(p)) return msg(el, 'El presupuesto tiene que ser un número', 'bad'); if (!d) return msg(el, 'Falta el diagnóstico', 'bad'); if (p <= 0) return msg(el, 'El presupuesto tiene que ser positivo', 'bad'); Object.assign(o, { d, p, s: 'PRESUPUESTADO' }); setv(el, 'sv-d', ''); setv(el, 'sv-p', ''); msg(el, 'Orden ' + o.id + ': PRESUPUESTADO.'); draw(); },
+      acepta() { this.resp(true); }, rechaza() { this.resp(false); },
+      resp(a) { const o = elegida(); if (!o) return; if (o.s !== 'PRESUPUESTADO') return msg(el, 'La orden ' + o.id + ' no tiene un presupuesto pendiente de respuesta', 'bad'); o.s = a ? 'ACEPTADO' : 'RECHAZADO'; msg(el, 'Orden ' + o.id + ': ' + o.s + '. A cobrar: ' + money(imp(o)) + (a ? ' (el presupuesto).' : ' (el diagnóstico).')); draw(); },
+      pagar() { const o = elegida(); if (!o) return; if (!imp(o)) return msg(el, 'La orden ' + o.id + ' todavía no tiene nada para cobrar', 'bad'); if (o.pg) return msg(el, 'La orden ' + o.id + ' ya está pagada', 'bad'); o.pg = true; msg(el, 'Pago registrado: ' + money(imp(o)) + '.'); draw(); },
+      listar() { sel_ = -1; msg(el, ''); draw(); },
+      row(i) { sel_ = i; draw(); }
+    });
+    draw();
+  };
+
+  // ------------------------------------------------------------ Quincho
+  D.quincho = el => {
+    const h = hoy(), y = +h.slice(0, 4), m = h.slice(5, 7);
+    const res = [[y + '-' + m + '-05', '3B', true], [y + '-' + m + '-12', '1A', false], [y + '-' + m + '-20', '5C', false], [masDias(h, 35), '1A', false]].map(x => ({ f: x[0], d: x[1], p: x[2] }));
+    let sel_ = -1;
+    shell(el, 'Quincho de la terraza', '<div class="ej-row">' + inp('Departamento', 'q-d', 4) + inp('Fecha (aaaa-mm-dd)', 'q-f', 9) + chk('Paga ahora', 'q-p') + btn('Reservar', 'reservar') + '</div>' +
+      '<div class="ej-row">' + btn('Registrar pago de la elegida', 'pagar') + inp('Deuda del departamento', 'q-x', 4) + btn('Ver deuda', 'deuda') + '</div>');
+    setv(el, 'q-f', h);
+    const draw = () => {
+      res.sort((a, b) => a.f.localeCompare(b.f));
+      $(el, '.ej-dyn').innerHTML = table(['Fecha', 'Departamento', 'Importe', 'Estado'], res.map(r => [r.f, r.d, money(100000), { html: r.p ? '<b class="pos">Pagada</b>' : '<b class="neg">Impaga</b>' }]), { pick: true, sel: sel_ }) +
+        '<div class="ej-label"><b>' + res.length + ' reservas</b> · Impagas: ' + res.filter(r => !r.p).length + '</div>';
+    };
+    bind(el, {
+      reservar() {
+        const d = val(el, 'q-d').toUpperCase(), f = fecha(val(el, 'q-f'));
+        if (!f) return msg(el, MAL_FECHA, 'bad');
+        if (!d) return msg(el, 'Falta el departamento', 'bad');
+        if (res.some(r => r.f === f)) return msg(el, 'El quincho ya está reservado el ' + f, 'bad');
+        if (res.some(r => r.d === d && r.f.slice(0, 7) === f.slice(0, 7))) return msg(el, 'El departamento ' + d + ' ya alquiló el quincho en ' + (+f.slice(5, 7)) + '/' + f.slice(0, 4), 'bad');
+        res.push({ f, d, p: $(el, '.q-p').checked }); setv(el, 'q-d', ''); $(el, '.q-p').checked = false; sel_ = -1; msg(el, 'Reservado el ' + f + ' para el ' + d + '.'); draw();
+      },
+      pagar() { if (sel_ === -1) return msg(el, 'Elegí una reserva de la tabla', 'bad'); const r = res[sel_]; if (r.p) return msg(el, 'La reserva del ' + r.f + ' ya está pagada', 'bad'); r.p = true; msg(el, 'Pago registrado.'); draw(); },
+      deuda() { const d = val(el, 'q-x').toUpperCase(); if (!d) return msg(el, 'Escribí el departamento', 'bad'); const n = res.filter(r => r.d === d && !r.p).length; msg(el, 'El ' + esc(d) + ' debe <b>' + money(n * 100000) + '</b> (' + n + (n === 1 ? ' reserva impaga' : ' reservas impagas') + ' × $100.000).'); },
+      row(i) { sel_ = i; draw(); }
+    });
+    draw();
+  };
+
+  // ------------------------------------------------------------ Biblioteca
+  D.biblioteca = el => {
+    const h = hoy();
+    const pr = [[30111222, 'L-101', masDias(h, -40), masDias(h, -30)], [30111222, 'L-205', masDias(h, -10), null], [30111222, 'L-310', masDias(h, -8), null], [30111222, 'L-412', masDias(h, -2), null], [28999111, 'L-101', masDias(h, -25), masDias(h, -12)], [28999111, 'L-777', masDias(h, -5), null]]
+      .map(x => ({ dni: x[0], c: x[1], fp: x[2], fd: x[3] }));
+    let shown = [], sel_ = -1;
+    shell(el, 'Biblioteca', '<div class="ej-row">' + inp('DNI', 'b-d', 8) + inp('Ejemplar', 'b-c', 6) + inp('Fecha', 'b-f', 9) + btn('Prestar', 'prestar') + btn('Registrar devolución', 'devolver') + btn('Eliminar', 'eliminar') + '</div>' +
+      '<div class="ej-row">' + sel('', 'b-l', ['Pendientes de devolución', 'Historial del alumno (DNI)', 'Historial del ejemplar (código)']) + btn('Listar', 'listar') + '</div>');
+    setv(el, 'b-f', h); setv(el, 'b-d', '30111222');
+    const draw = () => {
+      const l = $(el, '.b-l').selectedIndex, dni = ent(val(el, 'b-d')), c = val(el, 'b-c').toUpperCase();
+      shown = pr.filter(p => (l === 0 ? !p.fd : l === 1 ? p.dni === dni : p.c === c)).sort((a, b) => a.fp.localeCompare(b.fp));
+      if (sel_ >= shown.length) sel_ = -1;
+      $(el, '.ej-dyn').innerHTML = table(['DNI', 'Ejemplar', 'Préstamo', 'Devolución'], shown.map(p => [p.dni, p.c, p.fp, { html: p.fd ? esc(p.fd) : '<b class="neg">pendiente</b>' }]), { pick: true, sel: sel_ }) +
+        '<div class="ej-label"><b>' + shown.length + ' préstamos</b> · ' + $(el, '.b-l').value + '</div>';
+    };
+    const elegido = () => { if (sel_ === -1) { msg(el, 'Elegí un préstamo de la tabla', 'bad'); return null; } return shown[sel_]; };
+    bind(el, {
+      prestar() {
+        const dni = ent(val(el, 'b-d')), c = val(el, 'b-c').toUpperCase(), f = fecha(val(el, 'b-f'));
+        if (isNaN(dni)) return msg(el, 'El DNI tiene que ser un número', 'bad'); if (!f) return msg(el, MAL_FECHA, 'bad'); if (!c) return msg(el, 'Falta el código del ejemplar', 'bad');
+        if (pr.some(p => !p.fd && p.c === c)) return msg(el, 'El ejemplar ' + c + ' está prestado y todavía no se devolvió', 'bad');
+        const n = pr.filter(p => !p.fd && p.dni === dni).length;
+        if (n >= 3) return msg(el, 'El alumno ' + dni + ' ya tiene 3 libros sin devolver', 'bad');
+        pr.push({ dni, c, fp: f, fd: null }); setv(el, 'b-c', ''); sel_ = -1; msg(el, 'Préstamo registrado. El alumno tiene ' + (n + 1) + ' de 3 libros sin devolver.'); draw();
+      },
+      devolver() { const p = elegido(); if (!p) return; const f = fecha(val(el, 'b-f')); if (!f) return msg(el, MAL_FECHA, 'bad'); if (p.fd) return msg(el, 'Ese préstamo ya se devolvió el ' + p.fd, 'bad'); if (f < p.fp) return msg(el, 'La devolución no puede ser anterior al préstamo (' + p.fp + ')', 'bad'); p.fd = f; sel_ = -1; msg(el, 'Devolución registrada (<code>UPDATE … SET fechadevolucion</code>).'); draw(); },
+      eliminar() { const p = elegido(); if (!p) return; pr.splice(pr.indexOf(p), 1); sel_ = -1; msg(el, 'Préstamo eliminado (en la ventana real, después de confirmar).'); draw(); },
+      listar() { sel_ = -1; if ($(el, '.b-l').selectedIndex === 1 && isNaN(ent(val(el, 'b-d')))) return msg(el, 'Para ver el historial de un alumno, escribí su DNI', 'bad'); msg(el, ''); draw(); },
+      row(i) { sel_ = i; draw(); }
+    });
+    draw();
+  };
+
+  // ------------------------------------------------------------ Estacionamiento por hora
+  D.estacionamientoHora = el => {
+    const h = hoy(), H = []; for (let i = 0; i <= 23; i++) H.push(String(i));
+    const es = [['AB123CD', h, 8, 11], ['AC456EF', h, 9, 9], ['AD789GH', h, 10, null], ['AE321JK', h, 12, null], ['AF654LM', masDias(h, -1), 15, 19]].map(x => ({ p: x[0], f: x[1], i: x[2], e: x[3] }));
+    let modo = 'in';
+    shell(el, 'Estacionamiento por hora', '<div class="ej-row">' + inp('Patente', 'eh-p', 8) + inp('Fecha', 'eh-f', 9) + sel('Hora', 'eh-h', H) + btn('Registrar ingreso', 'ingreso') + btn('Registrar salida', 'salida') + '</div>' +
+      '<div class="ej-row">' + btn('Listar cobro del día', 'cobro') + btn('Listar autos in', 'adentro') + '</div>');
+    setv(el, 'eh-f', h); $(el, '.eh-h').value = '13';
+    const horas = x => (x.e === null ? 0 : Math.max(1, x.e - x.i));
+    const draw = () => {
+      const f = fecha(val(el, 'eh-f')) || h;
+      const l = modo === 'in' ? es.filter(x => x.e === null) : es.filter(x => x.e !== null && x.f === f);
+      $(el, '.ej-dyn').innerHTML = table(['Patente', 'Fecha', 'Ingreso', 'Egreso', 'Horas', 'Importe'], l.map(x => [x.p, x.f, x.i + ' h', x.e === null ? 'adentro' : x.e + ' h', horas(x), money(horas(x) * 1000)])) +
+        '<div class="ej-label">' + (modo === 'in' ? '<b>' + l.length + ' autos adentro</b>' : '<b>Cobro del ' + f + ': ' + l.length + ' autos · Total: ' + money(l.reduce((a, x) => a + horas(x) * 1000, 0)) + '</b>') + '</div>';
+    };
+    const pat = () => val(el, 'eh-p').toUpperCase().replace(/\s/g, '');
+    bind(el, {
+      ingreso() { const p = pat(), f = fecha(val(el, 'eh-f')), hr = +$(el, '.eh-h').value; if (!f) return msg(el, MAL_FECHA, 'bad'); if (!p) return msg(el, 'Falta la patente', 'bad'); if (es.some(x => x.p === p && x.e === null)) return msg(el, 'El ' + p + ' ya está adentro', 'bad'); es.push({ p, f, i: hr, e: null }); setv(el, 'eh-p', ''); modo = 'in'; msg(el, 'Ingresó el ' + p + ' a las ' + hr + ' h.'); draw(); },
+      salida() { const p = pat(), hr = +$(el, '.eh-h').value, x = es.find(y => y.p === p && y.e === null); if (!x) return msg(el, 'No hay ningún auto adentro con la patente ' + esc(p), 'bad'); if (hr < x.i) return msg(el, 'La salida no puede ser antes del ingreso (' + x.i + ' h)', 'bad'); x.e = hr; setv(el, 'eh-p', ''); modo = 'in'; msg(el, x.p + ': ' + horas(x) + ' h, cobrar <b>' + money(horas(x) * 1000) + '</b>' + (hr === x.i ? ' (entró y salió en la misma hora: se cobra 1).' : '.')); draw(); },
+      cobro() { if (!fecha(val(el, 'eh-f'))) return msg(el, MAL_FECHA, 'bad'); modo = 'cobro'; msg(el, ''); draw(); },
+      adentro() { modo = 'in'; msg(el, 'Si en la playa hay un auto que no figura en esta lista, entró sin registrarse.'); draw(); }
+    });
+    draw();
+  };
+
+  // ------------------------------------------------------------ Turnos médicos
+  D.turnosMedicos = el => {
+    const MED = ['Dra. Paz', 'Dr. Romero', 'Dra. Salas'], EST = ['RESERVADO', 'CANCELADO', 'PRESENTE', 'ATENDIDO'], HS = [];
+    for (let m = 8 * 60; m <= 19 * 60 + 30; m += 30) HS.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + (m % 60 ? '30' : '00'));
+    const h = hoy(), m1 = masDias(h, 1), m2 = masDias(h, 2);
+    const tu = [[30111222, 'Ana Pérez', MED[0], m1, '09:00', 'RESERVADO'], [28999111, 'Luis Gómez', MED[0], m1, '09:30', 'RESERVADO'], [35444555, 'Sofía Ruiz', MED[1], m1, '09:00', 'RESERVADO'], [40123456, 'Juan Díaz', MED[0], m2, '10:00', 'CANCELADO'], [33222111, 'Eva Ríos', MED[2], m2, '11:30', 'RESERVADO']]
+      .map(x => ({ dni: x[0], n: x[1], m: x[2], f: x[3], h: x[4], s: x[5] }));
+    let shown = [], sel_ = -1;
+    shell(el, 'Turnos médicos', '<div class="ej-row">' + inp('DNI', 'tm-d', 8) + inp('Paciente', 'tm-n', 10) + sel('', 'tm-m', MED) + inp('Fecha', 'tm-f', 9) + sel('', 'tm-h', HS) + btn('Sacar turno', 'sacar') + '</div>' +
+      '<div class="ej-row">' + inp('Día (vacío = todos)', 'tm-xf', 9) + sel('', 'tm-xm', ['Todos'].concat(MED)) + btn('Listar', 'listar') + sel('Turno elegido:', 'tm-s', EST) + btn('Cambiar estado', 'estado') + '</div>');
+    setv(el, 'tm-f', m1); onChange(el, 'tm-xm', 'listar');
+    const choca = t => tu.find(x => x !== t && x.s !== 'CANCELADO' && x.m === t.m && x.f === t.f && x.h === t.h);
+    const draw = () => {
+      const f = val(el, 'tm-xf'), m = $(el, '.tm-xm').selectedIndex ? $(el, '.tm-xm').value : null;
+      shown = tu.filter(t => (!f || t.f === f) && (!m || t.m === m)).sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h));
+      if (sel_ >= shown.length) sel_ = -1;
+      $(el, '.ej-dyn').innerHTML = table(['Fecha', 'Hora', 'Médico', 'DNI', 'Paciente', 'Estado'], shown.map(t => [t.f, t.h, t.m, t.dni, t.n, { html: '<small class="' + (t.s === 'CANCELADO' ? 'neg' : t.s === 'ATENDIDO' ? 'pos' : '') + '">' + t.s + '</small>' }]), { pick: true, sel: sel_ }) +
+        '<div class="ej-label"><b>' + shown.length + ' turnos</b>' + (f ? ' · día ' + esc(f) : '') + (m ? ' · ' + esc(m) : '') + '</div>';
+    };
+    bind(el, {
+      sacar() {
+        const dni = ent(val(el, 'tm-d')), n = val(el, 'tm-n'), f = fecha(val(el, 'tm-f'));
+        if (isNaN(dni)) return msg(el, 'El DNI tiene que ser un número', 'bad'); if (!f) return msg(el, MAL_FECHA, 'bad');
+        if (dni < 1000000 || dni > 99999999) return msg(el, 'El DNI tiene que tener 7 u 8 dígitos', 'bad'); if (!n) return msg(el, 'Falta el nombre del paciente', 'bad');
+        if (f < h) return msg(el, 'No se pueden dar turnos en fechas pasadas', 'bad');
+        const t = { dni, n, m: $(el, '.tm-m').value, f, h: $(el, '.tm-h').value, s: 'RESERVADO' };
+        if (choca(t)) return msg(el, t.m + ' ya tiene un turno el ' + f + ' a las ' + t.h, 'bad');
+        tu.push(t); setv(el, 'tm-d', ''); setv(el, 'tm-n', ''); sel_ = -1; msg(el, 'Turno grabado.'); draw();
+      },
+      estado() {
+        if (sel_ === -1) return msg(el, 'Elegí un turno de la tabla', 'bad');
+        const t = shown[sel_], s = $(el, '.tm-s').value;
+        if (t.s === 'CANCELADO' && s !== 'CANCELADO' && choca(t)) return msg(el, t.m + ' ya tiene otro turno el ' + t.f + ' a las ' + t.h + ': no se puede reactivar', 'bad');
+        t.s = s; msg(el, 'Estado: ' + s + (s === 'CANCELADO' ? '. El horario queda libre para otro paciente.' : '.')); draw();
+      },
+      listar() { if (val(el, 'tm-xf') && !fecha(val(el, 'tm-xf'))) return msg(el, 'La fecha del filtro va como aaaa-mm-dd', 'bad'); sel_ = -1; msg(el, ''); draw(); },
+      row(i) { sel_ = i; draw(); }
+    });
+    draw();
+  };
+
+  // ------------------------------------------------------------ Inmuebles
+  D.inmuebles = el => {
+    const TIP = ['Casa', 'Departamento', 'PH', 'Terreno', 'Local'], OPE = ['Venta', 'Alquiler'], ZON = ['San Miguel de Tucumán', 'Yerba Buena', 'Tafí Viejo', 'Banda del Río Salí'];
+    const inm = [['Departamento', 'Alquiler', ZON[0], 'Muñecas 450', 2, 750000], ['Departamento', 'Alquiler', ZON[1], 'Aconquija 1200', 2, 800000], ['Departamento', 'Alquiler', ZON[0], 'Laprida 80', 2, 900000], ['Departamento', 'Alquiler', ZON[0], 'Mate de Luna 2100', 3, 600000],
+      ['Departamento', 'Venta', ZON[0], 'Córdoba 700', 2, 70000000], ['Casa', 'Venta', ZON[1], 'Perú 300', 3, 140000000], ['Casa', 'Venta', ZON[1], 'Solano Vera 900', 4, 150000000], ['Casa', 'Venta', ZON[1], 'Aconquija 3100', 4, 180000000],
+      ['Casa', 'Venta', ZON[0], 'Avellaneda 50', 3, 90000000], ['Casa', 'Alquiler', ZON[1], 'Las Rosas 15', 3, 1200000], ['Terreno', 'Venta', ZON[2], 'Ruta 315 km 4', 0, 25000000]].map(x => ({ t: x[0], o: x[1], z: x[2], d: x[3], dr: x[4], p: x[5] }));
+    let shown = inm.slice(), det = 'todos los inmuebles';
+    const C = ['Cualquiera'];
+    shell(el, 'Inmobiliaria',
+      '<fieldset class="ej-fs"><legend>Buscar (lo que quede en Cualquiera o vacío no filtra)</legend><div class="ej-row">' + sel('', 'im-t', C.concat(TIP)) + sel('', 'im-o', C.concat(OPE)) + sel('', 'im-z', C.concat(ZON)) + sel('Dorm.', 'im-d', C.concat(['0', '1', '2', '3', '4', '5'])) + inp('Hasta $', 'im-p', 9) + btn('Buscar', 'buscar') + btn('Ver todos', 'todos') + '</div>' +
+      '<div class="ej-row">' + btn('Ejemplo 1 del enunciado', 'ej1') + btn('Ejemplo 2 del enunciado', 'ej2') + '</div></fieldset>' +
+      '<fieldset class="ej-fs"><legend>Nuevo inmueble</legend><div class="ej-row">' + sel('', 'in-t', TIP) + sel('', 'in-o', OPE) + sel('', 'in-z', ZON) + inp('Dirección', 'in-a', 10) + inp('Dorm.', 'in-d', 2) + inp('Precio', 'in-p', 9) + btn('Registrar', 'registrar') + '</div></fieldset>');
+    const draw = () => {
+      $(el, '.ej-dyn').innerHTML = table(['Tipo', 'Operación', 'Zona', 'Dirección', 'Dorm.', 'Precio'], shown.map(i => [i.t, i.o, i.z, i.d, i.dr, money(i.p)])) +
+        '<div class="ej-label"><b>' + shown.length + ' resultados</b> (' + esc(det) + ')</div>';
+    };
+    const pick = c => ($(el, '.' + c).selectedIndex ? $(el, '.' + c).value : null);
+    bind(el, {
+      buscar() {
+        const t = pick('im-t'), o = pick('im-o'), z = pick('im-z'), dr = pick('im-d'), pt = val(el, 'im-p'), p = pt ? num(pt) : 0;
+        if (isNaN(p)) return msg(el, 'El precio máximo tiene que ser un número', 'bad');
+        shown = inm.filter(i => (!t || i.t === t) && (!o || i.o === o) && (!z || i.z === z) && (dr === null || i.dr === +dr) && (!p || i.p <= p)).sort((a, b) => a.p - b.p);
+        const w = [t && "tipo = '" + t + "'", o && "operacion = '" + o + "'", z && "zona = '" + z + "'", dr !== null && 'dormitorios = ' + dr, p && 'precio <= ' + p].filter(Boolean);
+        det = w.length + ' criterios';
+        msg(el, 'En la resolución 2 se ejecutaría: <code>SELECT * FROM inmuebles WHERE 1 = 1' + w.map(x => ' AND ' + esc(x)).join('') + ' ORDER BY precio</code> (con <code>?</code> en lugar de los valores).'); draw();
+      },
+      todos() { shown = inm.slice(); det = 'todos los inmuebles'; msg(el, ''); draw(); },
+      ej1() { $(el, '.im-t').value = 'Departamento'; $(el, '.im-o').value = 'Alquiler'; $(el, '.im-z').value = 'Cualquiera'; $(el, '.im-d').value = '2'; setv(el, 'im-p', '800000'); this.buscar(); },
+      ej2() { $(el, '.im-t').value = 'Casa'; $(el, '.im-o').value = 'Venta'; $(el, '.im-z').value = 'Yerba Buena'; $(el, '.im-d').value = 'Cualquiera'; setv(el, 'im-p', '150000000'); this.buscar(); },
+      registrar() {
+        const d = val(el, 'in-a'), dr = ent(val(el, 'in-d')), p = num(val(el, 'in-p'));
+        if (isNaN(dr) || isNaN(p)) return msg(el, 'Dormitorios y precio tienen que ser números', 'bad'); if (!d) return msg(el, 'Falta la dirección', 'bad');
+        if (dr < 0) return msg(el, 'Los dormitorios no pueden ser negativos', 'bad'); if (p <= 0) return msg(el, 'El precio tiene que ser positivo', 'bad');
+        inm.push({ t: $(el, '.in-t').value, o: $(el, '.in-o').value, z: $(el, '.in-z').value, d, dr, p }); ['in-a', 'in-d', 'in-p'].forEach(c => setv(el, c, ''));
+        shown = inm.slice(); det = 'todos los inmuebles'; msg(el, 'Inmueble registrado.'); draw();
+      }
+    });
+    draw();
+  };
+
+  // ------------------------------------------------------------ Turnero
+  D.turnero = el => {
+    let tu = [], id = 0;
+    const ahora = () => new Date().toTimeString().slice(0, 8);
+    shell(el, 'Turnero: carga', '<div class="ej-row">' + inp('DNI', 'tn-d', 9) + inp('Nombre', 'tn-n', 12) + btn('Grabar turno', 'grabar') + btn('Cargar el ejemplo (Juan, Pedro, Luis)', 'ejemplo') + '</div>');
+    const draw = () => {
+      const cola = tu.filter(t => !t.a);
+      $(el, '.ej-dyn').innerHTML = '<div class="jframe ej-frame ej-tv"><div class="jf-bar"><span class="jf-ico" aria-hidden="true">📺</span><span>Turnero: pantalla</span><span class="jf-ctl" aria-hidden="true">–&nbsp;▢&nbsp;✕</span></div><div class="jf-body col">' +
+        '<div class="tv-actual"><small>Turno actual</small><strong>' + (cola.length ? esc(cola[0].n) : '—') + '</strong></div>' +
+        table(['Siguientes'], cola.slice(1).map(t => [t.n])) +
+        '<button type="button" class="jf-btn tv-sig" data-act="siguiente">SIGUIENTE</button></div></div>' +
+        '<p class="muted" style="margin:6px 0 0;font-size:.8rem">Tabla <code>turnos</code>: ' + (tu.length ? tu.map(t => esc(t.n) + ' (' + t.h + ', ' + (t.a ? 'atendido' : 'en cola') + ')').join(' · ') : 'vacía') + '</p>';
+    };
+    const grabar = (dni, n) => {
+      if (isNaN(dni)) return msg(el, 'El DNI tiene que ser un número', 'bad');
+      if (!n) return msg(el, 'Falta el nombre', 'bad');
+      if (tu.some(t => !t.a && t.dni === dni)) return msg(el, n + ' ya está en la cola', 'bad');
+      tu.push({ id: ++id, dni, n, h: ahora(), a: false }); msg(el, 'Turno grabado: ' + esc(n) + ' (' + tu[tu.length - 1].h + '). El monitor se actualiza.'); return true;
+    };
+    bind(el, {
+      grabar() { if (grabar(ent(val(el, 'tn-d')), val(el, 'tn-n')) === true) { setv(el, 'tn-d', ''); setv(el, 'tn-n', ''); } draw(); },
+      ejemplo() { tu = []; id = 0; grabar(20111222, 'Juan'); grabar(30222333, 'Pedro'); grabar(40333444, 'Luis'); msg(el, 'Llegaron Juan, Pedro y Luis, en ese orden.'); draw(); },
+      siguiente() { const c = tu.filter(t => !t.a); if (!c.length) return msg(el, 'No hay nadie esperando', 'bad'); c[0].a = true; msg(el, c[0].n + ' quedó atendido (<code>UPDATE turnos SET atendido = TRUE</code>).'); draw(); }
+    });
+    draw();
+  };
+
+  // ------------------------------------------------------------ Empanadas
+  D.empanadas = el => {
+    const h = hoy();
+    const precio = n => Math.floor(n / 12) * 10000 + (n % 12) * 1000;
+    const calc = p => { const s = precio(p.ca) + precio(p.po), e = s > 20000 ? 0 : 2000; return { s, e, t: s + e }; };
+    let id = 0;
+    const ped = [['Ana', h, 30, 6], ['Luis', h, 12, 0], ['Eva', h, 6, 6], ['Juan', masDias(h, -1), 24, 0]].map(x => ({ id: ++id, c: x[0], f: x[1], ca: x[2], po: x[3] }));
+    let shown = [], sel_ = -1, filtro = h;
+    shell(el, 'Venta de empanadas', '<div class="ej-row">' + inp('Cliente', 'em-c', 10) + inp('Fecha', 'em-f', 9) + inp('Carne', 'em-ca', 3) + inp('Pollo', 'em-po', 3) + btn('Agregar', 'agregar') + btn('Modificar', 'modificar') + btn('Eliminar', 'eliminar') + '</div>' +
+      '<div class="ej-row">' + inp('Fecha', 'em-x', 9) + btn('Listar el día', 'dia') + btn('Ver todos', 'todos') + '</div>');
+    setv(el, 'em-f', h); setv(el, 'em-x', h);
+    const draw = () => {
+      shown = ped.filter(p => !filtro || p.f === filtro);
+      if (sel_ >= shown.length) sel_ = -1;
+      $(el, '.ej-dyn').innerHTML = table(['N.º', 'Fecha', 'Cliente', 'Carne', 'Pollo', 'Empanadas', 'Envío', 'Total'], shown.map(p => { const k = calc(p); return [p.id, p.f, p.c, p.ca, p.po, money(k.s), k.e ? money(k.e) : { html: '<small class="pos">gratis</small>' }, money(k.t)]; }), { pick: true, sel: sel_ }) +
+        '<div class="ej-label"><b>' + shown.length + ' pedidos · ' + (filtro ? 'Ventas del ' + filtro : 'Total') + ': ' + money(shown.reduce((a, p) => a + calc(p).t, 0)) + '</b></div>';
+    };
+    const leer = () => {
+      const c = val(el, 'em-c'), f = fecha(val(el, 'em-f')), ca = val(el, 'em-ca') === '' ? 0 : ent(val(el, 'em-ca')), po = val(el, 'em-po') === '' ? 0 : ent(val(el, 'em-po'));
+      if (isNaN(ca) || isNaN(po)) { msg(el, 'Las cantidades tienen que ser números enteros', 'bad'); return null; }
+      if (!f) { msg(el, MAL_FECHA, 'bad'); return null; }
+      if (!c) { msg(el, 'Falta el cliente', 'bad'); return null; }
+      if (ca < 0 || po < 0) { msg(el, 'Las cantidades no pueden ser negativas', 'bad'); return null; }
+      if (ca + po === 0) { msg(el, 'El pedido tiene que tener al menos una empanada', 'bad'); return null; }
+      return { c, f, ca, po };
+    };
+    const detalle = p => { const k = calc(p), d = n => Math.floor(n / 12) + ' doc. + ' + (n % 12) + ' sueltas = ' + money(precio(n)); return 'Carne: ' + d(p.ca) + ' · Pollo: ' + d(p.po) + ' · Empanadas ' + money(k.s) + (k.e ? ' + envío ' + money(k.e) : ' (más de $20.000: envío gratis)') + ' → <b>' + money(k.t) + '</b>'; };
+    const limpiar = () => { ['em-c', 'em-ca', 'em-po'].forEach(c => setv(el, c, '')); sel_ = -1; };
+    bind(el, {
+      agregar() { const p = leer(); if (!p) return; p.id = ++id; ped.push(p); limpiar(); msg(el, 'Pedido N.º ' + p.id + '. ' + detalle(p)); draw(); },
+      modificar() { if (sel_ === -1) return msg(el, 'Elegí un pedido de la tabla', 'bad'); const p = leer(); if (!p) return; const o = shown[sel_]; Object.assign(o, p); limpiar(); msg(el, 'Pedido N.º ' + o.id + ' modificado. ' + detalle(o)); draw(); },
+      eliminar() { if (sel_ === -1) return msg(el, 'Elegí un pedido de la tabla', 'bad'); const o = shown[sel_]; ped.splice(ped.indexOf(o), 1); limpiar(); msg(el, 'Se eliminó el pedido de ' + esc(o.c) + ' (en la ventana real, después de confirmar).'); draw(); },
+      dia() { const f = fecha(val(el, 'em-x')); if (!f) return msg(el, MAL_FECHA, 'bad'); filtro = f; sel_ = -1; msg(el, ''); draw(); },
+      todos() { filtro = null; sel_ = -1; msg(el, ''); draw(); },
+      row(i) { sel_ = i; const p = shown[i]; setv(el, 'em-c', p.c); setv(el, 'em-f', p.f); setv(el, 'em-ca', p.ca); setv(el, 'em-po', p.po); msg(el, detalle(p)); draw(); }
+    });
     draw();
   };
 

@@ -18,7 +18,7 @@ public class Conexion {
 
   // ===================================================================== Estacionamiento
   PDP.ejercicios.push({
-    id: 'estacionamiento', tipo: 'practica', n: 4,
+    id: 'estacionamiento', tipo: 'practica', n: 13,
     title: 'Estacionamiento',
     sub: 'Cobro de estadías con tarifa según el tipo de vehículo, búsqueda por patente y resumen de recaudación.',
     conceptos: ['Clase abstracta', 'Herencia', 'Polimorfismo', 'Método fábrica (static)', 'ArrayList', 'JTable', 'MVC', 'SUM y GROUP BY'],
@@ -417,7 +417,7 @@ public class Main {
 
   // ===================================================================== Stock
   PDP.ejercicios.push({
-    id: 'stock', tipo: 'practica', n: 5,
+    id: 'stock', tipo: 'practica', n: 14,
     title: 'Control de stock',
     sub: 'Alta de productos, ventas y reposiciones sobre la fila elegida, aviso de reposición y valor del inventario.',
     conceptos: ['Encapsulamiento', 'Reglas en los métodos', 'Excepciones', 'getSelectedRow', 'JCheckBox', 'MVC', 'UPDATE'],
@@ -872,7 +872,7 @@ public class Main {
 
   // ===================================================================== Torneo
   PDP.ejercicios.push({
-    id: 'torneo', tipo: 'practica', n: 6,
+    id: 'torneo', tipo: 'practica', n: 15,
     title: 'Torneo de fútbol',
     sub: 'Carga de partidos y tabla de posiciones calculada y ordenada por puntos y diferencia de gol.',
     conceptos: ['Delegación', 'Objetos acumuladores', 'Ordenamiento con Comparator', 'Dos JTable', 'ArrayList', 'MVC'],
@@ -1255,7 +1255,7 @@ public class Main {
 
   // ===================================================================== Gimnasio
   PDP.ejercicios.push({
-    id: 'gimnasio', tipo: 'practica', n: 7,
+    id: 'gimnasio', tipo: 'practica', n: 16,
     title: 'Socios de un gimnasio',
     sub: 'Inscripción con planes y descuentos, filtro por plan y resumen de recaudación.',
     conceptos: ['Constantes de objeto (static final)', 'Constructor privado', 'toString', 'Reglas de negocio', 'JComboBox de objetos', 'MVC'],
@@ -1656,7 +1656,7 @@ public class Main {
 
   // ===================================================================== Elecciones
   PDP.ejercicios.push({
-    id: 'elecciones', tipo: 'practica', n: 8,
+    id: 'elecciones', tipo: 'practica', n: 17,
     title: 'Elecciones del centro de estudiantes',
     sub: 'Registro de votos con DNI único, voto secreto, escrutinio con porcentajes y ganador.',
     conceptos: ['Validación de unicidad', 'Contadores', 'Arreglos', 'Dos JTable', 'MVC', 'Transacciones', 'GROUP BY'],
@@ -2020,7 +2020,7 @@ public class Main {
 
   // ===================================================================== Pádel
   PDP.ejercicios.push({
-    id: 'padel', tipo: 'practica', n: 9,
+    id: 'padel', tipo: 'practica', n: 18,
     title: 'Turnos de canchas de pádel',
     sub: 'Reservas sin superposición, precio según el horario, filtro por día y cancelación desde la grilla.',
     conceptos: ['Validación entre objetos', 'Reglas de precio', 'Baja (DELETE)', 'getSelectedRow', 'JComboBox', 'MVC', 'UNIQUE'],

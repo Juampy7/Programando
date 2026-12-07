@@ -222,7 +222,7 @@
         PDP.file('Ruleta.java (con arreglo de tamaño fijo)', 'private Apuesta[] apuestas = new Apuesta[200];\nprivate int cantidad = 0;\n\npublic void apostar(Apuesta a) {\n    if (cantidad == apuestas.length) throw new IllegalStateException("No entran más apuestas");\n    apuestas[cantidad] = a;\n    cantidad++;\n}\n\n// para recorrer: for (int i = 0; i < cantidad; i++) { ... apuestas[i] ... }') +
         '<h3>Cómo ejecutar las resoluciones</h3><ol><li>En NetBeans: <em>New Project → Java with Ant → Java Application</em> (o Maven), sin clase principal automática.</li><li>Crear una clase por cada archivo y copiar el código. Todas van en el mismo paquete.</li>' +
         '<li>Para la resolución 2: ejecutar el script <code>.sql</code> en HeidiSQL, agregar el <code>.jar</code> del driver de MariaDB a <em>Libraries</em> y revisar usuario y clave en <code>Conexion</code>.</li><li>Ejecutar <code>Main</code>.</li></ol>' +
-        '<p class="muted">Las 18 resoluciones se compilaron con Java 25 y sus reglas se probaron contra los ejemplos de cada enunciado.</p></div>');
+        '<p class="muted">Las 36 resoluciones se compilaron con Java 25 y sus reglas se probaron contra los ejemplos de cada enunciado.</p></div>');
   }
   function mvcSpec(e) {
     const m = e.mvc;
